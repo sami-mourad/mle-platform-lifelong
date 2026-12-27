@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from threading import Lock
 from typing import Any
 
 import pandas as pd
@@ -19,17 +20,20 @@ class BentoMLReleaseRuntime:
                 "Repository 1 (temporal-mle) is required for the BentoML release slice."
             ) from error
         self.adapter = BentoModelReleaseAdapter(model_name=model_name)
-        self._release_id: str | None = None
+        self._lock = Lock()
+        self._identity: str | None = None
         self._model: Any | None = None
         self._tag: Any | None = None
 
-    def load(self, manifest: ModelReleaseManifest) -> None:
-        if self._release_id == manifest.release_id and self._model is not None:
-            return
-        imported = self.adapter.import_release(manifest)
-        self._tag = imported.tag
-        self._model = self.adapter.load_model(imported)
-        self._release_id = manifest.release_id
+    def load(self, manifest: ModelReleaseManifest) -> Any:
+        """Return a strong reference for this admission, even if the cache is evicted."""
+        identity = manifest.model_dump_json()
+        with self._lock:
+            if self._identity != identity or self._model is None:
+                imported = self.adapter.import_release(manifest)
+                model = self.adapter.load_model(imported)
+                self._tag, self._model, self._identity = imported.tag, model, identity
+            return self._model
 
     def predict_probability(
         self,
@@ -37,8 +41,7 @@ class BentoMLReleaseRuntime:
         manifest: ModelReleaseManifest,
         feature_values: Mapping[str, float | int | bool],
     ) -> float:
-        self.load(manifest)
-        assert self._model is not None
+        model = self.load(manifest)
         columns = manifest.training_dataset_manifest.feature_columns
         missing = set(columns) - set(feature_values)
         extra = set(feature_values) - set(columns)
@@ -48,4 +51,4 @@ class BentoMLReleaseRuntime:
                 f"extra={sorted(extra)}"
             )
         frame = pd.DataFrame([{name: feature_values[name] for name in columns}])
-        return float(self.adapter.predict_probability(self._model, frame)[0])
+        return float(self.adapter.predict_probability(model, frame)[0])

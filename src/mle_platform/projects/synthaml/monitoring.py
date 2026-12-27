@@ -9,7 +9,7 @@ import pandas as pd
 
 from mle_platform.monitoring.delayed_labels import DelayedLabelPopulationBuilder
 from mle_platform.monitoring.evidently import EvidentlyMonitoringAdapter
-from mle_platform.monitoring.monitoring_policy import MonitoringPolicy
+from mle_platform.monitoring.monitoring_policy import MonitoringDecision, MonitoringPolicy
 from mle_platform.monitoring.observation_store import JsonMonitoringObservationStore
 
 
@@ -63,6 +63,9 @@ class SynthAMLMonitoringService:
             monitored_feature_count=len(feature_columns),
             summary=summary,
         )
+        if "performance_status" in reports and decision == MonitoringDecision.HEALTHY:
+            decision = MonitoringDecision.INVESTIGATE
+            reasons = ("reference or current labels have insufficient class support",)
         payload = {
             "observation_id": observation_id,
             "model_id": model_id,

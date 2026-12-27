@@ -1,0 +1,19 @@
+{
+  "answer": "0cead4404666ad5adffb6184733abe4cabaf4cbcf08509b5c237095823cc95d3",
+  "context": "a1b6d1ce7ca7e650f5f63ffec9792cccf71eacdc21f5a7ddd13148a6325c785a",
+  "model": "qwen2.5:0.5b",
+  "model_pin": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+  "prompt": "e43c36f0b737329af286f167f6dbeb613c6dbf936f6e62c4a7ffe738f209ad11",
+  "recipe": {
+    "endpoint": "source",
+    "measure": "negative_rate",
+    "scales": "monthly"
+  },
+  "runtime": "0.11.11",
+  "status": "shadow_only",
+  "study": "edge-ideation/v1",
+  "usage": {
+    "eval_count": 26,
+    "prompt_eval_count": 944
+  }
+}

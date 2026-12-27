@@ -1,4 +1,12 @@
-# Initial Public Release Checklist
+# Release review
+
+For an existing checkout, start with the [local evidence guide](../../evidence/README.md). A fresh trial uses `make release-evidence`. For a published release, verify both clean tags and their package metadata. Inspect the hosted checks and the actual artifacts separately.
+
+## Historical import notes
+
+The following record predates the current working tree. It documents the original repository creation and the old version only. Do not rerun the initialization, creation, publishing or tag commands on the existing repository.
+
+## Initial public release checklist
 
 This repository was developed before Git tracking. The first public history should be honest, reviewable, and grouped by capability rather than fabricated as a long development chronology.
 

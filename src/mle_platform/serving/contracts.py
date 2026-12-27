@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
+
+from mle_platform.contracts.synthaml import Clock
 
 
 class ServingStatus(StrEnum):
@@ -16,24 +20,38 @@ class ServingStatus(StrEnum):
 class ScoreRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    entity_id: int | str
-    evaluation_timestamp: datetime
+    entity_id: StrictInt | str
+    evaluation_timestamp: Clock
     expected_feature_schema_version: str | None = None
 
     @field_validator("evaluation_timestamp")
     @classmethod
-    def require_timezone(cls, value: datetime) -> datetime:
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise ValueError("evaluation_timestamp must be timezone-aware")
+    def no_future_evaluation(cls, value: datetime) -> datetime:
+        if value > datetime.now(UTC):
+            raise ValueError("evaluation_timestamp cannot be in the future")
+        return value
+
+    @property
+    def case_id(self) -> str:
+        # SynthAML grain is one entity at one evaluation instant.
+        grain = [self.entity_id, self.evaluation_timestamp.astimezone(UTC).isoformat()]
+        return hashlib.sha256(json.dumps(grain).encode()).hexdigest()
+
+    @field_validator("entity_id")
+    @classmethod
+    def require_entity(cls, value: int | str) -> int | str:
+        if isinstance(value, str) and not value.strip():
+            raise ValueError("empty entity")
         return value
 
 
 class ScoreResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    case_id: str | None = None
     request_id: str = Field(min_length=1)
-    entity_id: int | str
-    evaluation_timestamp: datetime
+    entity_id: StrictInt | str
+    evaluation_timestamp: Clock
     prediction_timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     status: ServingStatus
     release_id: str | None = None

@@ -3,11 +3,14 @@ services:
     build:
       context: .
       dockerfile: infra/docker/Dockerfile
+      args:
+        INSTALL_SPEC: ".[synthaml-sdk,infra]"
     command: ["python", "-m", "mle_platform.projects.synthaml.service"]
     environment:
+      PYTHONPATH: /opt/temporal/src
       API_HOST: 0.0.0.0
       API_PORT: 8001
-      SYNTHAML_FEATURE_CONTRACT_PATH: /app/contracts/synthaml/feature_contract_v3_1_1.json
+      SYNTHAML_FEATURE_CONTRACT_PATH: /app/contracts/synthaml/feature_contract_v4_0_0.json
       SYNTHAML_FEAST_REPO: /app/feature_repo
       SYNTHAML_RELEASE_DIR: /app/.artifacts/releases/synthaml
       SYNTHAML_PREDICTION_LOG: /app/.artifacts/predictions/synthaml.jsonl
@@ -17,14 +20,25 @@ services:
     volumes:
       - model_artifacts:/app/.artifacts
       - ./contracts:/app/contracts:ro
-      - ./feature_repo:/app/feature_repo:ro
+      - type: bind
+        source: ${TEMPORAL_ROOT:-../temporal-mle-data-contract}/src
+        target: /opt/temporal/src
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TEMPORAL_ROOT:-../temporal-mle-data-contract}/feature_repo
+        target: /app/feature_repo
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       redis:
         condition: service_healthy
       mlflow:
         condition: service_healthy
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health/live')"]
       interval: 10s

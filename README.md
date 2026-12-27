@@ -1,23 +1,105 @@
-# Contract-First MLE Platform for SynthAML
+# Lifelong MLE platform
+
+Companion versions · [batchscope v0.1.0](https://github.com/sami-mourad/batchscope/tree/v0.1.0) · [temporal-mle-data-contract v4.0.0](https://github.com/sami-mourad/temporal-mle-data-contract/tree/v4.0.0)
 
 [![CI](https://github.com/sami-mourad/mle-platform-lifelong/actions/workflows/ci.yml/badge.svg)](https://github.com/sami-mourad/mle-platform-lifelong/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12–3.13](https://img.shields.io/badge/Python-3.12%E2%80%933.13-blue.svg)](pyproject.toml)
 
-A production-oriented local reference architecture for turning a point-in-time temporal feature snapshot into a controlled model release, online decision, prediction trace, and delayed-label monitoring observation.
+Lifelong evaluates model candidates, records approvals, serves predictions and connects them to delayed outcomes. Run a small offline drill with Python alone or follow public signed ratings through Feast, MLflow and BentoML.
 
-This repository is the **model-lifecycle and hosting authority** for the companion [`temporal-mle-data-contract`](https://github.com/sami-mourad/temporal-mle-data-contract) project.
+Check the [commands available in your checkout](docs/public-commands.md) before following the examples. Some commands require a newer checkout than the published tags.
 
-## v0.1.1 validation status
+### Verify the three checkouts
 
-The minimum integration sequence passes across all defined gates.
+With Python 3.12 or 3.13 and the three sibling directories named `batchscope`, `temporal-mle-data-contract` and `mle-platform-lifelong`, run this command from Lifelong. It needs only Python's standard library.
+
+```bash
+python3 -ISB tools/check_public_commands.py --batchscope ../batchscope
+```
+
+Expect 409 eligible outcomes in the standalone BatchScope example. The separate temporal fixture admits 32 training cases and 16 later cases, four pending. The release drill verifies five prediction receipts across three simulated releases. No live approval is issued.
+
+### Run the local stack
+
+From this checkout with Temporal beside it, use `make up` on Linux x86-64 or WSL2 with GNU Make and Python 3.12 or 3.13 including venv. In a second terminal use `make stack-status` and `make down`. The first run downloads dependencies and builds MinIO. For a single command with automatic teardown use `make up-check`. The [walkthrough](docs/local-stack.md) covers the synthetic fixtures, local Terraform, Dagster, Feast and a third dataset.
+
+For a technical review, start with the [eight acceptance criteria](docs/acceptance.md), [concurrent serving measurements](docs/serving-load.md) and a [feature proposal that failed shadow evaluation](docs/edge-ideation.md). The separate [attended GPU exercise](docs/colab-job.md) starts by generating a notebook locally.
+
+## How a release changes
+
+```mermaid
+flowchart TD
+    T[Temporal · training snapshot] --> C[Fit candidates]
+    T --> E[Compare on the same later cases]
+    C --> E
+    E -->|Recommend| A{Operator approves?}
+    E -->|Hold or reject| K[Keep current release]
+    A -->|Yes| L[Record release and reconcile alias]
+    A -->|No| K
+    L --> S[Serve a pinned version]
+    S --> R[Trace and join delayed labels]
+    R -->|Incident| D[Reassess recovery candidate]
+    D --> A
+    L -. Confirmed upgrade .-> W[Check release age]
+    W -->|Overdue| V[Request review]
+    V -->|Training unchanged| N[Wait for a new snapshot]
+    V -->|New training data| I[Stage isolated candidate]
+    I -->|Bound operator history| E
+    I -->|Unbound| U[Keep isolated]
+```
+
+The arrows show the signed-rating workflow. The [release watch](docs/release-watch.md) can stage a new model when the deadline and training data both warrant it. With a [bound operator history](docs/operator-handoff.md), Dagster then compares both models on the same later cases. Publication requires a separate vote on the exact proposal. The [daily replay](docs/automatic-replay.md) exercises the historical lifecycle with scripted approvals. It cannot reset the watch.
+
+## Run the whole loop automatically on WSL2
+
+The [daily replay guide](docs/automatic-replay.md) covers the opt-in user service, Windows sign-in, pause, recovery and removal. Once installed, run `python3 -I operations.py status` and `python3 -I operations.py check --windows`. After a normal Windows sign-in, the client records the launch and checks daily settlement. Use `python3 -I operations.py windows-receipts` to read the saved evidence and [`check --after-logon`](docs/windows-continuity.md) to verify the launch separately. Omit `--windows` on Linux. New days require [storage isolation and native conditional writes](docs/guarded-storage.md). The historical exercise uses local SDKs, disposable stores, scripted approvals and an injected withdrawal. See the [HTTP release rehearsal](docs/cutover.md), [operating experiments](docs/operating-study.md) and [CPU recovery comparison](docs/learning-recovery.md).
+
+For an independent review, build the [offline kit](docs/field_trial.md). The separate [OTTO retrieval study](docs/otto.md), [File image](docs/file_image.md), [Terraform and identity checks](docs/infra-rehearsal.md), [Airflow request check](docs/airflow-rehearsal.md) and [real Pod recovery](docs/kind-rehearsal.md) run on demand. They require no modification to automatic release authority.
+
+## Run a public dataset through the SDKs
+
+With the SDK environment and the Temporal checkout beside this repository, run
+
+```bash
+python tools/fetch_replay.py snap
+python run_real.py demo
+```
+
+The [signed-rating walkthrough](docs/signed-rating-loop.md) covers installation, optional operator approvals, loopback HTTP, Dagster and cold replay. It uses real ratings with simulated label delays and an injected withdrawal. Training registers two models and leaves the champion unset. Each run has its own Feast, MLflow and BentoML stores. Also see [gas drift](docs/gas-drift.md), [purchase retrieval](docs/purchase-days.md) and [local infrastructure](docs/local-infrastructure.md).
+
+## Run a release drill in one command
+
+Use Python 3.12 or 3.13 on Linux or WSL2. Keep this checkout alongside [temporal-mle-data-contract](https://github.com/sami-mourad/temporal-mle-data-contract), with its `src/temporal_reference` package present. From this checkout run
+
+```bash
+python3 -IS run_loop.py demo
+```
+
+This works offline with the standard library. Each run creates a new directory under `.artifacts/`. The drill uses synthetic cases, a local File worker, simulated approvals, SQLite and a file standing in for the registry alias. It never touches your SDK registry.
+
+| What you see | What changed |
+| --- | --- |
+| **HOLD** | Four outcomes are pending. All 16 cases remain in the comparison. |
+| **RECOMMEND** | All outcomes arrived. A separate simulated reviewer approves generation 2. |
+| **REJECT** | The weaker alternative fails. Generation 2 continues serving. |
+| **RECOVER** | A corrected label and an injected incident trigger review. A freshly approved baseline returns as generation 3. Four earlier attempts still need follow-up. |
+| **VERIFIED** | A cold replay reproduced all five receipts, including a referral and a request that retained the previous model through a reload. |
+
+**Only have this repository?** Run `python3 -IS run_loop.py evaluate examples/paired.json`. A returned `HOLD` is a valid decision. Invalid evidence exits nonzero. Replace the sample with your two sets of probabilities and case labels.
+
+Use the [operator guide](docs/release-drill.md) to verify receipts, review your own JSONL, profile a learner under load or run the optional Dagster job. The [policy migration](docs/policy.md) covers candidate-only MLflow training. See [checkpoint recovery](docs/checkpoints.md), [File worker](docs/worker.md) and [the design argument](docs/time-evidence-recovery.md) for extension points. For a first contribution, add a counterexample to [the release tests](tests/loop/) and describe the invariant it exercises in your PR. See [CONTRIBUTING](CONTRIBUTING.md).
+
+## Historical v0.1.1 integration evidence
+
+The published integration sequence passed its defined gates at that revision.
 Public source-quality and lifecycle checks run through GitHub Actions,
 and the committed release summary records the bounded integration evidence.
 
 | Boundary | Status |
 |---|---|
 | Dependency-light lifecycle core | Passed |
-| Real Repository 1 snapshot contract | Passed |
+| Temporal snapshot contract | Passed |
 | Feast integration | Passed |
 | MLflow registration and training | Passed |
 | BentoML model artifact/runtime | Passed |
@@ -25,62 +107,19 @@ and the committed release summary records the bounded integration evidence.
 | Synthetic release journey | Passed |
 | Full distributed production deployment | Not claimed |
 
-The public authorities after publication are the GitHub Actions run and a regenerated release summary produced with `make release-evidence`. Raw local logs remain untracked because they may contain machine-specific paths.
+Use the corresponding GitHub Actions run and a reviewed summary from clean tagged checkouts when assessing a published release. Local logs can contain machine-specific paths.
 
 ## System boundary
 
-```text
-Repository 1: temporal-mle-data-contract
+| Project | Owns | What crosses the boundary |
+| --- | --- | --- |
+| [Temporal](https://github.com/sami-mourad/temporal-mle-data-contract) | Event time, label availability, corrections and feature mathematics | A point-in-time snapshot and a separate identity for its training rows |
+| BatchScope, optional | Distribution and support within eligible binary outcomes | A profile checked against Temporal's reconstruction. It carries no deployment permission. |
+| Lifelong | Candidate fitting, comparison, approval, serving and trace history | The version used for each request and the evidence for the next decision |
 
-> **Naming note:** the Git checkout is `temporal-mle-data-contract`, the installed
-> distribution is `temporal-mle`, and the Python import is `temporal_mle`.
-> `temporal_mle_data_contract` is not an importable package.
+The standalone path uses `temporal_reference`. SDK integration uses `temporal_mle` from the `temporal-mle` distribution. The full historical HTTP exercise also uses a sibling `applied-ml-systems-lab` checkout. Check local dependencies with `python3 -I operations.py doctor`. See the [scientific comparison](docs/scientific_review.md), [AWS API simulation](docs/local-actions.md) and [storage controls](docs/guarded-storage.md).
 
-SynthAML transactions
-  → entity/event-time contracts
-  → rolling and periodically weighted features
-  → point-in-time validation
-  → approved Parquet feature snapshot
-  → Feast definitions
-
-                    versioned handoff
-                           ↓
-
-Repository 2: mle-platform-lifelong
-
-cross-repository validation
-  → matured-label training population
-  → MLflow candidate registration
-  → promotion policy
-  → immutable release manifest
-  → active-release pointer
-  → Feast vector + BentoML runtime
-  → score + threshold decision
-  → append-only prediction trace
-  → delayed-label and drift observation
-```
-
-Repository 1 owns feature mathematics, temporal anchors, and snapshot correctness. This repository owns model promotion, release identity, serving behavior, traceability, and monitoring policy. The repositories are joined through explicit contracts rather than copied implementation.
-
-## Why this architecture
-
-The portfolio claim is not “many MLOps tools are installed.” It is one bounded and inspectable lifecycle:
-
-```text
-feature contract
-→ candidate model
-→ promotion decision
-→ immutable release
-→ exact online vector
-→ model probability
-→ decision policy
-→ prediction trace
-→ monitoring evidence
-```
-
-The core lifecycle is dependency-light. Feast, MLflow, BentoML, Evidently, Dagster, and infrastructure services sit behind explicit integration boundaries, so an SDK or environment failure can be diagnosed without invalidating the platform state machine.
-
-## Quick start
+## SDK and development setup
 
 ### 1. Core lifecycle proof
 
@@ -90,6 +129,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e '.[dev]'
 
+mle-audit .
 make synthaml-core
 ```
 
@@ -97,7 +137,7 @@ This compiles the source, audits package boundaries, runs dependency-light tests
 
 ### 2. Real cross-repository bridge
 
-Keep both repositories under one parent directory and install the feature repository:
+Keep both repositories under one parent directory. Generate a fresh Parquet snapshot with Temporal’s [SDK exercise](https://github.com/sami-mourad/temporal-mle-data-contract/blob/main/docs/policy.md) before running the bridge.
 
 ```bash
 python -m pip install -e '.[synthaml-core]'
@@ -105,7 +145,7 @@ python -m pip install -e ../temporal-mle-data-contract
 
 make synthaml-bridge \
   REPO1=../temporal-mle-data-contract \
-  SYNTHAML_SNAPSHOT=../temporal-mle-data-contract/data/demo/end_to_end_8/13_final_feature_snapshot_table.parquet
+  SYNTHAML_SNAPSHOT=../temporal-mle-data-contract/data/demo/candidate-01/data/13_final_feature_snapshot_table.parquet
 ```
 
 The bridge rejects package/schema drift, duplicate feature grain, the wrong schema version, and absent, null, or nonnumeric model inputs.
@@ -119,41 +159,39 @@ make synthaml-sdk \
   REPO1=../temporal-mle-data-contract
 ```
 
-Feast, MLflow, BentoML, and Evidently run in isolated subprocesses. A requested SDK gate fails when its dependency is absent; it is not counted as a skipped success.
+Feast, MLflow, BentoML, and Evidently run in isolated subprocesses. A missing dependency fails its requested SDK gate.
 
 ### 4. Complete minimum integration
 
 ```bash
 make synthaml-all \
   REPO1=../temporal-mle-data-contract \
-  SYNTHAML_SNAPSHOT=../temporal-mle-data-contract/data/demo/end_to_end_8/13_final_feature_snapshot_table.parquet
+  SYNTHAML_SNAPSHOT=../temporal-mle-data-contract/data/demo/candidate-01/data/13_final_feature_snapshot_table.parquet
 ```
 
-For a public release summary:
+To record a new local candidate review, run
 
 ```bash
-make release-evidence \
-  REPO1=../temporal-mle-data-contract \
-  SYNTHAML_SNAPSHOT=../temporal-mle-data-contract/data/demo/end_to_end_8/13_final_feature_snapshot_table.parquet
+make release-evidence
 ```
 
-Commit the generated `synthaml_all_gate_summary.json`; keep raw `.txt` logs and generated model artifacts local.
+The default snapshot is Temporal’s `data/demo/candidate-01/data/13_final_feature_snapshot_table.parquet`. Pass `SYNTHAML_SNAPSHOT` for a different run. Read the new `review.json` and keep the raw gate logs private. The [release guide](evidence/README.md) distinguishes working copies from clean matching tags.
 
 ## Architecture
 
 | Layer | Responsibility | Primary paths |
 |---|---|---|
 | Contracts | feature, release, request, response, and trace schemas | `contracts/`, `src/mle_platform/contracts/` |
-| Project adapter | SynthAML-specific training, serving, and monitoring | `src/mle_platform/projects/synthaml/` |
+| Project adapter | Workload-specific training, serving and monitoring | `src/mle_platform/projects/synthaml/`, `src/mle_platform/projects/edge_sign/` |
 | Platform core | promotion, release, retrieval, runtime, decision, trace | `src/mle_platform/{release,serving,monitoring}/` |
 | External adapters | Feast, MLflow, BentoML, Evidently | `src/mle_platform/{feature_store,registry,monitoring}/` |
 | Orchestration | framework-light functions plus Dagster topology | `src/mle_platform/orchestration/` |
-| Evidence plane | isolated gates, audits, examples, release summaries | `tools/`, `tests/`, `examples/`, `evidence/` |
+| Verification | isolated gates, audits, examples, release summaries | `tools/`, `tests/`, `examples/`, `evidence/` |
 | Infrastructure | local Compose and AWS foundation | `docker-compose*.yml`, `infra/` |
 
 ### Release authority
 
-Serving resolves one immutable release manifest. A model-registry alias alone cannot deploy a model. Because the MLflow alias and active release pointer cannot share a transaction, activation uses compensation while the active manifest remains the serving authority.
+The legacy SDK service resolves one immutable release manifest. A model-registry alias alone cannot deploy a model. Because the MLflow alias and active release pointer cannot share a transaction, activation uses compensation while the active manifest remains the serving authority.
 
 ### Fail-closed serving
 
@@ -171,14 +209,15 @@ Evidently produces monitoring evidence. A separate platform policy converts drif
 | `synthaml-core` | Parquet snapshot bridge |
 | `synthaml-sdk` | Feast, MLflow, BentoML, Evidently |
 | `orchestration` | Dagster |
+| `mlflow-server` | MLflow in the local Compose services |
 | `infra` | PostgreSQL, Redis, and object-store clients |
 | `full-platform` | all optional runtime capabilities |
 
 ## Reviewer path
 
 1. Read [`docs/architecture/OVERVIEW.md`](docs/architecture/OVERVIEW.md).
-2. Inspect [`contracts/synthaml/feature_contract_v3_1_1.json`](contracts/synthaml/feature_contract_v3_1_1.json).
-3. Run or read [`examples/synthaml_hosting_thin_slice.py`](examples/synthaml_hosting_thin_slice.py).
+2. Inspect [`contracts/synthaml/feature_contract_v4_0_0.json`](contracts/synthaml/feature_contract_v4_0_0.json).
+3. Run or read the [SynthAML hosting example](examples/synthaml_hosting_thin_slice.py).
 4. Review `release/`, `serving/`, and `monitoring/` before the external SDK adapters.
 5. Follow the complete command sequence in [`docs/guides/SYNTHAML_DEMO.md`](docs/guides/SYNTHAML_DEMO.md).
 6. Read [`VALIDATION.md`](VALIDATION.md) for claim boundaries and evidence policy.
@@ -187,8 +226,8 @@ The documentation authority map is in [`docs/README.md`](docs/README.md).
 
 ## Honest scope
 
-This repository proves a bounded local architecture and minimum SDK integration. It does not claim multi-node production deployment, high availability, production IAM or secrets management, high-concurrency online storage, 16-million-row throughput, container recovery, or load-tested HTTP service. Those remain explicit roadmap and deployment gates.
+The measurements cover individual local environments. Multi-node availability, cloud identities, high concurrency and production cost need separate deployment tests. A local recovery drill measures only its stated failure mode.
 
 ## License
 
-Source code and documentation are released under the [MIT License](LICENSE). Demonstration datasets and third-party dependencies retain their own terms; the full SynthAML dataset is not redistributed here.
+Source code and documentation are released under the [MIT License](LICENSE). Demonstration datasets and third-party dependencies retain their own terms. The full SynthAML dataset is excluded.

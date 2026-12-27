@@ -6,11 +6,12 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from mle_platform.contracts.synthaml import ModelReleaseManifest
 from mle_platform.projects.synthaml import (
     SynthAMLFeatureContract,
     SynthAMLTrainingService,
 )
-from mle_platform.registry.mlflow import MLflowRegistryAdapter
+from mle_platform.registry.mlflow import MLflowRegistryAdapter, MLflowReleaseRegistry
 from mle_platform.release.promotion_policy import (
     MetricRequirement,
     PromotionPolicy,
@@ -34,6 +35,7 @@ def table() -> pd.DataFrame:
             {
                 "AlertID": index,
                 "evaluation_timestamp": start + timedelta(hours=index),
+                "label_available_timestamp": start + timedelta(hours=index + 1),
                 "a": feature_a,
                 "b": feature_b,
                 "target": int(feature_a > 4 or feature_b > 1),
@@ -42,7 +44,17 @@ def table() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def test_training_promotion_and_active_release(tmp_path: Path) -> None:
+def test_candidate_retry_cannot_replace_an_active_release(tmp_path: Path, monkeypatch) -> None:
+    from mlflow.tracking import MlflowClient
+
+    writes = []
+    original = MlflowClient.set_registered_model_alias
+
+    def record(client, name, alias, version):
+        writes.append((name, alias, int(version)))
+        return original(client, name, alias, version)
+
+    monkeypatch.setattr(MlflowClient, "set_registered_model_alias", record)
     contract = SynthAMLFeatureContract(
         contract_version="v1",
         temporal_package_version="3.1.1",
@@ -71,23 +83,36 @@ def test_training_promotion_and_active_release(tmp_path: Path) -> None:
                 MetricRequirement("validation_brier_score", maximum=1.0),
             ]
         ),
-        release_controller=ReleaseController(
-            registry=registry,
-            manifests=manifests,
-        ),
     )
-    result, decision = service.train_candidate(
-        training_table=table(),
-        target_column="target",
-        output_directory=tmp_path / "training",
-        decision_threshold=0.5,
-    )
-    assert decision.approved
-    assert manifests.load_active().release_id == result.release_manifest.release_id
-    assert (
-        registry.model_version(
-            model_name="overlay-test-model",
-            alias="champion",
+
+    def train():
+        return service.train_candidate(
+            training_table=table(),
+            target_column="target",
+            output_directory=tmp_path / "training",
+            decision_threshold=0.5,
+            label_maturity_cutoff=datetime(2025, 2, 1, tzinfo=UTC),
         )
-        >= 1
+
+    result, decision = train()
+    assert decision.approved
+    assert writes == []
+    assert not manifests.active.exists()
+
+    # Explicit test operator action. Never pass this registry or controller to the trainer.
+    releases = MLflowReleaseRegistry(tracking_uri=f"sqlite:///{tmp_path / 'mlflow.db'}")
+    controller = ReleaseController(registry=releases, manifests=manifests)
+    release = ModelReleaseManifest.model_validate_json(result.release_manifest_path.read_bytes())
+    controller.activate(release)
+    before = manifests.active.read_bytes()
+    candidate_bytes = result.release_manifest_path.read_bytes()
+    retry, decision = train()
+    assert result.release_manifest_path != retry.release_manifest_path
+    assert result.release_manifest_path.read_bytes() == candidate_bytes
+    assert decision.approved and retry.release_manifest.release_id != release.release_id
+    assert manifests.active.read_bytes() == before
+    assert writes == [("overlay-test-model", "champion", release.model_version)]
+    assert (
+        releases.model_version(model_name="overlay-test-model", alias="champion")
+        == release.model_version
     )

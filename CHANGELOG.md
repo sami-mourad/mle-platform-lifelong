@@ -2,13 +2,15 @@
 
 All notable public changes to this project are documented here.
 
-## [Unreleased]
+## [0.2.0]
 
-### Planned
+Compare candidates as outcomes mature, require a separate approval and rehearse recovery. Training only stages a candidate. See [changed callers](docs/policy.md). The local SDK exercise pairs with Temporal 4.0.0.
 
-- Publish a real active-release HTTP scoring trace.
-- Add one recovery drill tied to an immutable release.
-- Validate a second workload before extracting additional platform abstractions.
+The optional [BatchScope audit](docs/public-commands.md) checks available labels before fitting. The [local rehearsal](docs/release-drill.md) verifies five prediction receipts through a release change and recovery. The installed `mle-audit` command now accepts a checkout path.
+
+## [0.1.1]
+
+The [previous release](RELEASE_NOTES.md) separated the optional Dagster integration from the core checks.
 
 ## [0.1.0] — 2026-07-26
 

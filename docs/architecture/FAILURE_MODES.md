@@ -8,7 +8,7 @@
 | Feast returns ambiguous qualified names | retrieval service | manual review; no arbitrary selection | fix feature service/naming | ambiguity test |
 | Candidate lacks required metric | promotion policy | reject candidate | rerun evaluation | policy tests |
 | Candidate regresses beyond allowance | promotion policy | retain incumbent | improve/retrain candidate | direction-aware regression tests |
-| MLflow alias move fails | release controller | active release unchanged | retry registry operation | release-controller tests |
+| MLflow alias move fails | release controller | active release unchanged | observe actual alias and reconcile before retry | release-controller tests |
 | Active-manifest publication fails after alias move | release controller | compensate alias to previous version; serving retains prior manifest | repair release store and retry | compensation test |
 | Active release missing or corrupt | readiness/load | service not ready or manual review | restore immutable release history | manifest validation tests |
 | Bento artifact cannot load | runtime | manual review; no fabricated score | restore artifact or roll back | runtime failure tests |

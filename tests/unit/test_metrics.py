@@ -20,3 +20,15 @@ def test_classification_metrics_include_imbalance_metrics() -> None:
     )
     assert result["pr_auc"] == 1.0
     assert result["expected_cost"] == 0.0
+
+
+def test_invalid_scores_or_empty_cohort_cannot_select_a_threshold():
+    import pytest
+
+    for bad in (np.nan, np.inf, -np.inf, 1.1, -1.0):
+        with pytest.raises(ValueError):
+            select_threshold(np.array([0, 1]), np.array([0.1, bad]), CostPolicy())
+        with pytest.raises(ValueError):
+            CostPolicy(minimum_recall=bad)
+    with pytest.raises(ValueError):
+        select_threshold(np.array([]), np.array([]), CostPolicy())

@@ -13,25 +13,6 @@
   "additionalProperties": false,
   "description": "One independently arriving supervision event.",
   "properties": {
-    "entity_id": {
-      "anyOf": [
-        {
-          "type": "integer"
-        },
-        {
-          "type": "string"
-        }
-      ],
-      "title": "Entity Id"
-    },
-    "label_value": {
-      "$ref": "#/$defs/FinalOutcome"
-    },
-    "label_available_timestamp": {
-      "format": "date-time",
-      "title": "Label Available Timestamp",
-      "type": "string"
-    },
     "alert_raised_timestamp": {
       "anyOf": [
         {
@@ -45,10 +26,17 @@
       "default": null,
       "title": "Alert Raised Timestamp"
     },
-    "label_source": {
-      "default": "simulated",
-      "title": "Label Source",
-      "type": "string"
+    "entity_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "minLength": 1,
+          "type": "string"
+        }
+      ],
+      "title": "Entity Id"
     },
     "label_availability_policy_version": {
       "anyOf": [
@@ -62,10 +50,23 @@
       "default": null,
       "title": "Label Availability Policy Version"
     },
+    "label_available_timestamp": {
+      "format": "date-time",
+      "title": "Label Available Timestamp",
+      "type": "string"
+    },
     "label_delay_is_simulated": {
       "default": true,
       "title": "Label Delay Is Simulated",
       "type": "boolean"
+    },
+    "label_source": {
+      "default": "simulated",
+      "title": "Label Source",
+      "type": "string"
+    },
+    "label_value": {
+      "$ref": "#/$defs/FinalOutcome"
     }
   },
   "required": [

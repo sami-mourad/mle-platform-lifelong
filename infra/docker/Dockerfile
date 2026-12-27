@@ -11,7 +11,8 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN pip install --upgrade pip && pip install .
+ARG INSTALL_SPEC=.
+RUN python -m pip install --upgrade pip && python -m pip install "$INSTALL_SPEC"
 
 COPY configs ./configs
 COPY infra/docker ./infra/docker

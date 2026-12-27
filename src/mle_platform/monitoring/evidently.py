@@ -149,4 +149,6 @@ class EvidentlyMonitoringAdapter:
                 "DriftedColumnsCount encoding: "
                 f"path={path}, top_level={top_level}"
             )
-        return round(float(value))
+        if value < 0 or (isinstance(value, float) and not value.is_integer()):
+            raise ValueError("DriftedColumnsCount must be a finite nonnegative integer")
+        return int(value)

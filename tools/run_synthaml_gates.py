@@ -134,6 +134,8 @@ def _core_commands(python: str, output: Path) -> list[tuple[str, list[str]]]:
     thin_output = output / "thin_slice_artifacts"
     dependency_light_tests = [
         "tests/unit",
+        "tests/loop",
+        "tests/edge_sign",
         "tests/contract",
         "tests/integration",
         "tests/synthaml_overlay/test_evidently_drift_count.py",
@@ -145,6 +147,7 @@ def _core_commands(python: str, output: Path) -> list[tuple[str, list[str]]]:
         "tests/synthaml_overlay/test_observation_store.py",
         "tests/synthaml_overlay/test_orchestration_boundaries.py",
         "tests/synthaml_overlay/test_promotion_policy.py",
+        "tests/synthaml_overlay/test_evidence_guards.py",
         "tests/synthaml_overlay/test_release_manifest.py",
         "tests/synthaml_overlay/test_release_controller.py",
         "tests/synthaml_overlay/test_serving_application.py",

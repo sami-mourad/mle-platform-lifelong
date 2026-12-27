@@ -97,3 +97,29 @@ def test_training_table_names_missing_availability_column() -> None:
             label_available_timestamp_column="label_available_timestamp",
             maturity_cutoff="2025-01-04T00:00:00Z",
         )
+
+
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), True])
+def test_invalid_float_feature_is_rejected(value):
+    with pytest.raises(ValueError, match="a"):
+        TemporalMLEProjectAdapter(contract()).validate_feature_snapshot(
+            valid_table().assign(a=value)
+        )
+
+
+@pytest.mark.parametrize(
+    "clock", ["2025-01-01", "2025-01-01T00:00:00+01:60", None, True, 1735689600]
+)
+def test_ambiguous_snapshot_time_is_rejected(clock):
+    with pytest.raises(ValueError):
+        TemporalMLEProjectAdapter(contract()).validate_feature_snapshot(
+            valid_table().assign(evaluation_timestamp=clock)
+        )
+
+
+def test_unique_key_is_checked_after_utc_normalization():
+    table = valid_table().assign(
+        AlertID=1, evaluation_timestamp=["2025-01-01T00:00:00Z", "2024-12-31T19:00:00-05:00"]
+    )
+    with pytest.raises(ValueError, match="grain"):
+        TemporalMLEProjectAdapter(contract()).validate_feature_snapshot(table)

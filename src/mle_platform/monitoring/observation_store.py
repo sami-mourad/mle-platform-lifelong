@@ -24,7 +24,7 @@ class JsonMonitoringObservationStore:
     def write(self, *, observation_id: str, payload: Mapping[str, Any]) -> Path:
         safe_id = self._safe_id(observation_id)
         destination = self.directory / f"{safe_id}.json"
-        serialized = json.dumps(dict(payload), indent=2, sort_keys=True, default=str)
+        serialized = json.dumps(dict(payload), indent=2, sort_keys=True, allow_nan=False)
         if destination.exists():
             if destination.read_text() != serialized:
                 raise ValueError("observation_id already exists with different monitoring evidence")

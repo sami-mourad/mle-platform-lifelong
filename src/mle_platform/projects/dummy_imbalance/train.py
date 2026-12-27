@@ -2,12 +2,9 @@ from __future__ import annotations
 
 import json
 import logging
-import shutil
-import tempfile
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
 import joblib
@@ -20,7 +17,7 @@ from mle_platform.logging import configure_logging
 from mle_platform.metrics import CostPolicy, classification_metrics, select_threshold
 from mle_platform.projects.dummy_imbalance.data import load_dataset, split_dataset, validate_dataset
 from mle_platform.projects.dummy_imbalance.models import candidate_factories
-from mle_platform.registry import configure_mlflow, register_and_alias
+from mle_platform.registry import configure_mlflow, register_candidate
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +94,7 @@ def _ranking_key(result: CandidateResult) -> tuple[float, float, float]:
     )
 
 
-def train_and_promote() -> dict[str, Any]:
+def train_candidate_bundle() -> dict[str, Any]:
     settings = get_settings()
     configure_logging(settings.log_level)
     cache_path = settings.data_dir / "mammography.csv"
@@ -121,35 +118,28 @@ def train_and_promote() -> dict[str, Any]:
     if mlflow_enabled and settings.mlflow_register_models:
         if champion.run_id is None or fallback.run_id is None:
             raise RuntimeError("MLflow run IDs are required for model registration")
-        champion_registration = register_and_alias(
+        champion_registration = register_candidate(
             run_id=champion.run_id,
             artifact_path="model",
             registered_model_name=settings.mlflow_model_name,
-            alias="champion",
             tags={"candidate": champion.name, "role": "champion"},
         )
-        fallback_registration = register_and_alias(
+        fallback_registration = register_candidate(
             run_id=fallback.run_id,
             artifact_path="model",
             registered_model_name=settings.mlflow_model_name,
-            alias="fallback",
             tags={"candidate": fallback.name, "role": "fallback"},
         )
         champion.model_version = champion_registration.version
         fallback.model_version = fallback_registration.version
 
-    deployment_paths = DeploymentPaths(settings.artifact_dir)
-    settings.artifact_dir.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=settings.artifact_dir) as temp_dir_name:
-        temp_dir = Path(temp_dir_name)
-        champion_temp = temp_dir / "champion.joblib"
-        fallback_temp = temp_dir / "fallback.joblib"
-        joblib.dump(champion.model, champion_temp)
-        joblib.dump(fallback.model, fallback_temp)
-        shutil.move(str(champion_temp), deployment_paths.champion_model)
-        shutil.move(str(fallback_temp), deployment_paths.fallback_model)
-
+    # A retry stages a separate bundle. Running services never follow this directory.
     release_id = f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"
+    deployment_paths = DeploymentPaths(settings.artifact_dir / "candidates" / release_id)
+    deployment_paths.root.mkdir(parents=True, exist_ok=False)
+    joblib.dump(champion.model, deployment_paths.champion_model)
+    joblib.dump(fallback.model, deployment_paths.fallback_model)
+
     report = {
         "release_id": release_id,
         "dataset_profile": profile,
@@ -193,18 +183,22 @@ def train_and_promote() -> dict[str, Any]:
             "behavior": "route to manual review when both learned models are unavailable",
         },
     }
-    # Manifest is the atomic release pointer and must be written last.
+    # The staged directory is complete only when its manifest exists.
     atomic_write_json(deployment_paths.manifest, manifest)
     logger.info(
-        "Promotion completed",
+        "Candidate bundle staged",
         extra={"model_source": "champion", "model_version": release_id},
     )
-    return {"manifest": manifest, "report": report}
+    return {"manifest": manifest, "report": report, "directory": str(deployment_paths.root)}
 
 
 def main() -> None:
-    result = train_and_promote()
-    print(json.dumps(result["manifest"], indent=2))
+    result = train_candidate_bundle()
+    print(
+        json.dumps(
+            {"candidate_directory": result["directory"], "manifest": result["manifest"]}, indent=2
+        )
+    )
 
 
 if __name__ == "__main__":

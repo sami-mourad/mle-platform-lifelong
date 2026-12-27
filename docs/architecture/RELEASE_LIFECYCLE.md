@@ -1,4 +1,6 @@
-# SynthAML Release Lifecycle
+# SynthAML release lifecycle
+
+This page covers the SDK adapters and legacy single-writer file controller. See [candidate policy](../policy.md) for migration and the [README](../../README.md) for the separate transactional replay.
 
 ## Candidate
 
@@ -12,11 +14,11 @@ The training service validates the feature snapshot, excludes labels that are no
 - an absolute threshold is not met; or
 - regression against the incumbent exceeds the configured allowance.
 
-No alias or active pointer moves before promotion succeeds.
+Training returns a recommendation. Passing this gate never changes an alias or serving state.
 
 ## Activation
 
-The release controller coordinates two independent control planes:
+Only a separately authorized operator may invoke the legacy release controller. The caller is responsible for authorization. The controller coordinates two independent control planes.
 
 1. the model-registry alias;
 2. the immutable release repository and active pointer.
@@ -24,13 +26,14 @@ The release controller coordinates two independent control planes:
 Activation order:
 
 ```text
-remember prior active release
+validate the candidate and serialized bytes
+→ remember prior active release
 → move registry alias to approved model version
 → publish immutable release history
 → atomically replace active-release pointer
 ```
 
-This is not described as one cross-system transaction. If manifest publication fails after the alias moves, the controller attempts to restore the prior alias. Serving remains manifest-driven, so an alias movement alone cannot deploy a model.
+These writes use separate stores. If manifest publication fails after the alias moves, the controller attempts to restore the prior alias when available. At bootstrap or on an ambiguous acknowledgment, inspect both stores before retrying. Serving remains manifest-driven.
 
 ## Serving
 

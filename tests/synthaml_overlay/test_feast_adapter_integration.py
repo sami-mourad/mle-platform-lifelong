@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -20,6 +22,7 @@ pytestmark = pytest.mark.integration
 
 def test_feast_historical_materialization_and_online_parity(
     tmp_path: Path,
+    request: pytest.FixtureRequest,
 ) -> None:
     repo = tmp_path / "feature_repo"
     repo.mkdir()
@@ -76,6 +79,21 @@ def test_feast_historical_materialization_and_online_parity(
     )
     objects = contract.feast_objects(parquet_path=str(feature_path))
     adapter = FeastFeatureStoreAdapter(str(repo))
+
+    def close_test_store() -> None:
+        # Feast 0.64's SQLite backend keeps the connection after FeatureStore.close().
+        # This test owns the temporary store. Teardown would also delete the database.
+        store = adapter.lifecycle.store
+        online_store = store.provider.online_store
+        try:
+            asyncio.run(store.close())
+        finally:
+            connection = getattr(online_store, "_conn", None)
+            if isinstance(connection, sqlite3.Connection):
+                connection.close()
+                online_store._conn = None
+
+    request.addfinalizer(close_test_store)
     adapter.apply(
         [
             objects["entity"],
@@ -137,3 +155,34 @@ def test_feast_historical_materialization_and_online_parity(
     )
     assert parity.height == 6
     assert parity["passes_parity"].all()
+
+    from datetime import timedelta
+
+    from mle_platform.serving.feature_retrieval import (
+        FeatureContractViolation,
+        FeatureRetrievalService,
+        OnlineFreshness,
+    )
+
+    event = datetime(2025, 1, 2, tzinfo=UTC)
+    observed = event
+    service = FeatureRetrievalService(
+        store=adapter,
+        feature_service_name="service_v1",
+        feature_schema_version=contract.feature_schema_version,
+        feature_columns=contract.feature_columns,
+        feature_view_name=contract.feature_view_name,
+        freshness=OnlineFreshness(max_age_seconds=60, truncated_seconds=True),
+        now=lambda: observed,
+    )
+    observed = event + timedelta(microseconds=999999)
+    with pytest.raises(FeatureContractViolation, match="future"):
+        service.retrieve(entity_id=1, evaluation_timestamp=observed)
+    observed = event + timedelta(seconds=1)
+    assert (
+        service.retrieve(entity_id=1, evaluation_timestamp=observed).values["transaction_count"]
+        == 3.0
+    )
+    observed += timedelta(seconds=61)
+    with pytest.raises(FeatureContractViolation, match="stale"):
+        service.retrieve(entity_id=1, evaluation_timestamp=event)

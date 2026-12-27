@@ -17,6 +17,8 @@ class DecisionResult:
 class ReleaseDecisionPolicy:
     @staticmethod
     def decide(*, probability: float, manifest: ModelReleaseManifest) -> DecisionResult:
+        if type(probability) not in (float, int):
+            raise ValueError("probability must be numeric")
         probability = float(probability)
         if not 0.0 <= probability <= 1.0:
             raise ValueError("probability must be in [0, 1]")

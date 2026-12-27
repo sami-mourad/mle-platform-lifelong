@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -32,10 +33,6 @@ class MLflowRegistryAdapter:
             registered_model_name=registered_model_name,
         )
 
-    @property
-    def client(self) -> Any:
-        return self._trainer.client
-
     def train_register_release(
         self,
         *,
@@ -46,7 +43,10 @@ class MLflowRegistryAdapter:
         feature_service_name: str,
         output_directory: str,
         decision_threshold: float = 0.5,
-        promote_to_champion: bool = False,
+        entity_column: str = "AlertID",
+        evaluation_timestamp_column: str = "evaluation_timestamp",
+        label_available_timestamp_column: str = "label_available_timestamp",
+        label_maturity_cutoff: datetime,
         code_revision: str | None = None,
         run_tags: Mapping[str, str] | None = None,
     ) -> Any:
@@ -58,10 +58,29 @@ class MLflowRegistryAdapter:
             feature_service_name=feature_service_name,
             output_directory=output_directory,
             decision_threshold=decision_threshold,
-            promote_to_champion=promote_to_champion,
+            entity_column=entity_column,
+            evaluation_timestamp_column=evaluation_timestamp_column,
+            label_available_timestamp_column=label_available_timestamp_column,
+            label_maturity_cutoff=label_maturity_cutoff,
             code_revision=code_revision,
             run_tags=run_tags,
         )
+
+
+class MLflowReleaseRegistry:
+    """Explicit registry control for the legacy release controller only."""
+
+    def __init__(self, *, tracking_uri: str) -> None:
+        from mlflow.tracking import MlflowClient
+
+        self.client = MlflowClient(tracking_uri=tracking_uri, registry_uri=tracking_uri)
+
+    def alias_version(self, *, model_name: str, alias: str) -> int | None:
+        versions = self.client.get_registered_model(model_name).aliases
+        return int(versions[alias]) if alias in versions else None
+
+    def clear_alias(self, *, model_name: str, alias: str) -> None:
+        self.client.delete_registered_model_alias(model_name, alias)
 
     def set_alias(self, *, model_name: str, alias: str, model_version: int) -> None:
         self.client.set_registered_model_alias(model_name, alias, str(model_version))

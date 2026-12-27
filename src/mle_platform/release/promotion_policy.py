@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from mle_platform.contracts.evidence import finite_number, valid_metric, validate_metrics
+
 
 @dataclass(frozen=True)
 class MetricRequirement:
@@ -17,8 +19,17 @@ class MetricRequirement:
     def __post_init__(self) -> None:
         if self.minimum is None and self.maximum is None:
             raise ValueError("a metric requirement needs a minimum or maximum")
-        if self.maximum_regression is not None and self.maximum_regression < 0:
-            raise ValueError("maximum_regression cannot be negative")
+        for bound in (self.minimum, self.maximum):
+            if bound is not None and not valid_metric(self.name, bound):
+                raise ValueError(f"{self.name} has an invalid bound")
+        if self.minimum is not None and self.maximum is not None and self.minimum > self.maximum:
+            raise ValueError("minimum cannot exceed maximum")
+        if self.higher_is_better is not None and type(self.higher_is_better) is not bool:
+            raise ValueError("higher_is_better must be a boolean")
+        if self.maximum_regression is not None and (
+            not finite_number(self.maximum_regression) or self.maximum_regression < 0
+        ):
+            raise ValueError("maximum_regression must be finite and nonnegative")
         if (
             self.maximum_regression is not None
             and self.higher_is_better is None
@@ -62,7 +73,16 @@ class PromotionPolicy:
     ) -> PromotionDecision:
         reasons: list[str] = []
         evaluated: dict[str, float] = {}
-        incumbent_metrics = dict(incumbent_metrics or {})
+        # Validate everything supplied, including ancillary metrics, before comparisons.
+        if incumbent_metrics is None:
+            incumbent_metrics = {}
+        for source, metrics in (("candidate", candidate_metrics), ("incumbent", incumbent_metrics)):
+            if not isinstance(metrics, Mapping):
+                return PromotionDecision(False, (f"invalid {source} metrics",), {})
+            try:
+                validate_metrics(metrics)
+            except ValueError as error:
+                return PromotionDecision(False, (f"{source} {error}",), {})
         for requirement in self.requirements:
             if requirement.name not in candidate_metrics:
                 reasons.append(f"missing required metric: {requirement.name}")
@@ -89,7 +109,9 @@ class PromotionPolicy:
                     if requirement.resolved_higher_is_better
                     else value - incumbent
                 )
-                if regression > requirement.maximum_regression:
+                if not finite_number(regression):
+                    reasons.append(f"{requirement.name} regression is non-finite")
+                elif regression > requirement.maximum_regression:
                     reasons.append(
                         f"{requirement.name} regressed by {regression:.6g}; "
                         f"maximum allowed is {requirement.maximum_regression:.6g}"

@@ -1,0 +1,27 @@
+# Send only the source, configuration and scripts copied by this Dockerfile.
+**
+!pyproject.toml
+!README.md
+!LICENSE
+!src
+src/**
+!src/mle_platform/**/*.py
+!src/mle_platform/py.typed
+!configs
+configs/**
+!configs/base.yaml
+!infra/docker
+infra/docker/**
+!infra/docker/**/*.yaml
+!infra/docker/**/*.yml
+!infra/docker/**/*.json
+!infra/docker/**/*.sh
+!scripts
+scripts/**
+!scripts/*.py
+!scripts/*.sh
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/*.pem
+**/*.key

@@ -55,6 +55,7 @@ class FeastFeatureStoreAdapter:
         result: Any = self._lifecycle.online_features(
             feature_service_name=request.feature_service_name,
             entity_rows=request.entity_rows,
+            include_event_timestamps=request.include_event_timestamps,
             full_feature_names=request.full_feature_names,
         )
         if not isinstance(result, Mapping):

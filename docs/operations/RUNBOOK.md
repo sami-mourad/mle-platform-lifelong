@@ -77,6 +77,9 @@ Pending labels must remain pending; do not convert them to negative outcomes to 
 
 ## Compose recovery order
 
+The optional Compose topology publishes ports on loopback. The default image installs the core project. Compose requests the orchestration, infrastructure and MLflow dependencies for the scheduler and registry, and the SDK dependencies for the SynthAML override. Build the intended service before starting it. The override also requires a configured feature repository and an approved local model. Use `docker compose config --quiet` to validate the topology without starting services.
+
+
 When exercising the broader local topology:
 
 1. PostgreSQL and MinIO;

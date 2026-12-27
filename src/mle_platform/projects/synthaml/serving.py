@@ -51,6 +51,7 @@ class SynthAMLServingApplication:
 
     def score(self, request: ScoreRequest) -> ScoreResponse:
         request_id = uuid4().hex
+        manifest = None
         try:
             manifest = self.manifests.load_active()
             if (
@@ -58,7 +59,15 @@ class SynthAMLServingApplication:
                 and request.expected_feature_schema_version != manifest.feature_schema_version
             ):
                 raise FeatureContractViolation("requested feature schema is not active")
-            vector = self.features.retrieve(entity_id=request.entity_id)
+            if (
+                self.features.feature_service_name != manifest.feature_service_name
+                or self.features.feature_columns
+                != manifest.training_dataset_manifest.feature_columns
+            ):
+                raise FeatureContractViolation("feature service or column order mismatch")
+            vector = self.features.retrieve(
+                entity_id=request.entity_id, evaluation_timestamp=request.evaluation_timestamp
+            )
             if vector.feature_schema_version != manifest.feature_schema_version:
                 raise FeatureContractViolation(
                     "online feature schema does not match active model release"
@@ -85,8 +94,8 @@ class SynthAMLServingApplication:
                 decision=decision.predicted_positive,
                 feature_values=vector.values,
             )
-            self.prediction_log.append(trace)
-            return ScoreResponse(
+            result = ScoreResponse(
+                case_id=request.case_id,
                 request_id=request_id,
                 entity_id=request.entity_id,
                 evaluation_timestamp=request.evaluation_timestamp,
@@ -102,10 +111,18 @@ class SynthAMLServingApplication:
         except Exception as error:
             if not self.manual_review_on_error:
                 raise
-            return ScoreResponse(
+            referral = ScoreResponse(
+                case_id=request.case_id,
+                release_id=manifest.release_id if manifest is not None else None,
                 request_id=request_id,
                 entity_id=request.entity_id,
                 evaluation_timestamp=request.evaluation_timestamp,
                 status=ServingStatus.MANUAL_REVIEW,
                 reason=f"{type(error).__name__}: {error}",
             )
+            self.prediction_log.refer(referral.model_dump(mode="json"))
+            return referral
+
+        # A failed durable write must never return a score.
+        self.prediction_log.append(trace)
+        return result

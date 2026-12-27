@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Iterable
 from pathlib import Path
@@ -18,13 +19,25 @@ class JsonlPredictionLog:
 
     def append(self, event: PredictionTraceContract) -> None:
         payload = (event.model_dump_json() + "\n").encode("utf-8")
+        self._write(self.path, payload)
+
+    def refer(self, receipt: dict[str, object]) -> None:
+        # Preserve compatibility with readers of the successful predictions schema.
+        self._write(
+            self.path.with_suffix(".referrals.jsonl"),
+            (json.dumps(receipt, allow_nan=False) + "\n").encode(),
+        )
+
+    @staticmethod
+    def _write(path: Path, payload: bytes) -> None:
         descriptor = os.open(
-            self.path,
+            path,
             os.O_APPEND | os.O_CREAT | os.O_WRONLY,
             0o600,
         )
         try:
-            os.write(descriptor, payload)
+            if os.write(descriptor, payload) != len(payload):
+                raise OSError("incomplete receipt")
             os.fsync(descriptor)
         finally:
             os.close(descriptor)

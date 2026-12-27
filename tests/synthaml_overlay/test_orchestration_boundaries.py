@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from mle_platform.orchestration.assets.synthaml_model_release import (
-    synthaml_active_release,
+    synthaml_recommended_release,
 )
 from mle_platform.orchestration.assets.synthaml_serving_smoke import (
     synthaml_serving_smoke,
@@ -45,5 +45,5 @@ class Application:
 
 def test_synthaml_asset_functions_import_without_dagster() -> None:
     assert len(SYNTHAML_ASSETS) == 6
-    assert synthaml_active_release((Result(), Decision())) == "r1"
+    assert synthaml_recommended_release((Result(), Decision())) == "r1"
     assert synthaml_serving_smoke(Application(), "known-request")["status"] == "scored"

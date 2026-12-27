@@ -11,6 +11,16 @@ repos:
       - id: check-yaml
       - id: check-json
       - id: end-of-file-fixer
+        # Generated JSON is validated above. Preserve the original release bytes.
+        exclude: '^(contracts/synthaml/.*[.]schema|evidence/releases/v0[.]1[.]0/synthaml_all_gate_summary|infra/docker/grafana/dashboards/api-overview)[.]json$'
       - id: trailing-whitespace
       - id: detect-private-key
       - id: check-added-large-files
+  - repo: local
+    hooks:
+      - id: lifecycle-boundary
+        name: Paired evidence without project dependencies
+        language: system
+        entry: python -ISB run_loop.py evaluate examples/paired.json
+        pass_filenames: false
+        always_run: true

@@ -59,3 +59,24 @@ def test_strict_retrieval_rejects_ambiguous_full_names() -> None:
     )
     with pytest.raises(FeatureContractViolation, match="ambiguous"):
         service.retrieve(entity_id=1)
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"a": [True]},
+        {"a": [float("inf")]},
+        {"a": [float("nan")]},
+        {"a": [1], "view:a": [2]},
+        {"a": [1], "AlertID": [2]},
+    ],
+)
+def test_refuse_untrusted_vector(values):
+    service = FeatureRetrievalService(
+        store=FakeStore(values),
+        feature_service_name="service",
+        feature_schema_version="v1",
+        feature_columns=("a",),
+    )
+    with pytest.raises(FeatureContractViolation):
+        service.retrieve(entity_id=1)

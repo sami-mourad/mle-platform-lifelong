@@ -28,12 +28,11 @@ def configure_mlflow(tracking_uri: str | None, experiment_name: str) -> bool:
         return False
 
 
-def register_and_alias(
+def register_candidate(
     *,
     run_id: str,
     artifact_path: str,
     registered_model_name: str,
-    alias: str,
     tags: dict[str, str] | None = None,
 ) -> RegisteredVersion:
     import mlflow
@@ -42,11 +41,6 @@ def register_and_alias(
     model_uri = f"runs:/{run_id}/{artifact_path}"
     model_version = mlflow.register_model(model_uri=model_uri, name=registered_model_name)
     client = MlflowClient()
-    client.set_registered_model_alias(
-        name=registered_model_name,
-        alias=alias,
-        version=model_version.version,
-    )
     for key, value in (tags or {}).items():
         client.set_model_version_tag(
             name=registered_model_name,
@@ -57,7 +51,7 @@ def register_and_alias(
     return RegisteredVersion(
         name=registered_model_name,
         version=str(model_version.version),
-        model_uri=f"models:/{registered_model_name}@{alias}",
+        model_uri=f"models:/{registered_model_name}/{model_version.version}",
     )
 
 

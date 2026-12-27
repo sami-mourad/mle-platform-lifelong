@@ -42,7 +42,7 @@ def main() -> None:
     parser.add_argument(
         "--feature-contract",
         type=Path,
-        default=Path("contracts/synthaml/feature_contract_v3_1_1.json"),
+        default=Path("contracts/synthaml/feature_contract_v4_0_0.json"),
     )
     parser.add_argument("--feature-snapshot", type=Path)
     args = parser.parse_args()

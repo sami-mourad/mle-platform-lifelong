@@ -26,6 +26,7 @@ def training_table() -> pd.DataFrame:
             {
                 "AlertID": index,
                 "evaluation_timestamp": start + timedelta(hours=index),
+                "label_available_timestamp": start + timedelta(hours=index + 1),
                 "a": feature_a,
                 "b": feature_b,
                 "target": int(feature_a >= 4 or feature_b > 1),
@@ -53,7 +54,7 @@ def test_immutable_mlflow_version_imports_and_scores_through_bento(
         feature_service_name="service",
         output_directory=str(tmp_path / "release"),
         decision_threshold=0.5,
-        promote_to_champion=False,
+        label_maturity_cutoff=datetime(2025, 2, 1, tzinfo=UTC),
     )
     runtime = BentoMLReleaseRuntime(model_name="bento-overlay-model")
     probability = runtime.predict_probability(

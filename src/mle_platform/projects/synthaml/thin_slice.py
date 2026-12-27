@@ -28,7 +28,7 @@ from .adapter import TemporalMLEProjectAdapter
 from .feature_contract import SynthAMLFeatureContract
 from .serving import SynthAMLServingApplication
 
-DEFAULT_CONTRACT_PATH = Path("contracts/synthaml/feature_contract_v3_1_1.json")
+DEFAULT_CONTRACT_PATH = Path("contracts/synthaml/feature_contract_v4_0_0.json")
 
 
 class InMemoryFeatureStore:

@@ -19,14 +19,32 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+      - name: Evaluate delayed feedback without installed packages
+        run: python -IS run_loop.py evaluate examples/paired.json
       - run: python -m pip install --upgrade pip
       - run: pip install -e '.[dev]'
+      - run: pre-commit run --all-files
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy src tools
       - run: python tools/run_synthaml_gates.py --profile core --output-directory evidence/ci
       - run: pytest --cov=mle_platform --cov-report=term-missing
       - run: python tools/repo_audit.py . --format markdown
+
+  registry-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MLFLOW_DISABLE_TELEMETRY: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -e '.[dev,synthaml-sdk]'
+      - name: Check the real MLflow mirror in an isolated process
+        run: python -I -m pytest -q tests/synthaml_overlay/test_alias_recovery_sdk.py
 
   container:
     runs-on: ubuntu-latest

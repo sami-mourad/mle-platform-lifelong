@@ -1,0 +1,6 @@
+{
+  "incumbent": {"x": 0.5, "y": 0.5, "z": 0.5},
+  "candidate": {"x": 0.8, "y": 0.1, "z": 0.1},
+  "labels": {"x": 1, "y": 0, "z": null},
+  "capacity": 1
+}

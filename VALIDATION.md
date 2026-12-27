@@ -1,5 +1,7 @@
 # Validation and Evidence
 
+See [local acceptance criteria](docs/acceptance.md) for the current working-tree checks, deployment boundaries and remaining provider evidence. The original import record below describes its historical release only.
+
 ## Minimum integration status
 
 Before the initial Git import, the maintainer completed the full bounded integration sequence in a Python 3.13 environment:
@@ -23,32 +25,11 @@ Before the initial Git import, the maintainer completed the full bounded integra
 
 This establishes the **minimum local integration claim**: the real Repository 1 contract can cross into Repository 2, and the Feast, MLflow, BentoML, and Evidently adapters execute through their isolated boundaries.
 
-## Public evidence authority
+## Reproduce a release check
 
-The initial local run predates Git. After cloning or cleaning the repository, regenerate evidence against the exact commit:
+Follow the [evidence guide](evidence/README.md). From this repository, run `make release-evidence` after generating the Temporal candidate fixture. The command allocates a private directory for every run. No existing release is overwritten. Its default mode evaluates a working candidate. To qualify a tagged pair, request the exact Lifelong tag in `RELEASE_VERSION` and use matching clean local checkouts.
 
-```bash
-make release-evidence \
-  REPO1=../temporal-mle-data-contract \
-  SYNTHAML_SNAPSHOT=../temporal-mle-data-contract/data/demo/end_to_end_8/13_final_feature_snapshot_table.parquet
-```
-
-The command writes to `evidence/releases/v0.1.0/` by default.
-
-Commit:
-
-```text
-evidence/releases/v0.1.0/synthaml_all_gate_summary.json
-```
-
-Do not commit:
-
-- raw `.txt` logs containing local paths;
-- generated BentoML/MLflow artifacts;
-- feature snapshots or full datasets;
-- local release manifests containing checkout-specific paths.
-
-GitHub Actions is the authority for the dependency-light core on a clean checkout. The release summary is the authority for the sibling-repository and heavy-SDK gates.
+GitHub Actions remains the separate check of the hosted environment. Verify the sibling repository, heavy SDKs and the source snapshot recorded in the local summary. Keep raw gate logs, models, feature tables and registries outside the shared report.
 
 ## Evidence levels
 

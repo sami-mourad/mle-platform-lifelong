@@ -9,7 +9,7 @@ from mle_platform.config import get_settings
 from mle_platform.contracts import DeploymentPaths
 from mle_platform.io import read_json
 from mle_platform.projects.dummy_imbalance.data import load_dataset, validate_dataset
-from mle_platform.projects.dummy_imbalance.train import train_and_promote
+from mle_platform.projects.dummy_imbalance.train import train_candidate_bundle
 
 
 @asset(group_name="data", compute_kind="openml")
@@ -40,12 +40,12 @@ def dataset_profile(
 
 
 @asset(group_name="ml", compute_kind="scikit-learn")
-def promoted_model_release(
+def staged_model_candidate(
     context: AssetExecutionContext,
     dataset_profile: dict[str, object],
 ) -> dict[str, object]:
     del dataset_profile
-    result = train_and_promote()
+    result = train_candidate_bundle()
     manifest = cast(dict[str, Any], result["manifest"])
     context.add_output_metadata(
         {
@@ -57,13 +57,13 @@ def promoted_model_release(
     return cast(dict[str, object], manifest)
 
 
-@asset(group_name="deployment", compute_kind="manifest")
-def deployment_manifest(
+@asset(group_name="candidate", compute_kind="manifest")
+def candidate_manifest(
     context: AssetExecutionContext,
-    promoted_model_release: dict[str, object],
+    staged_model_candidate: dict[str, object],
 ) -> str:
-    del promoted_model_release
-    path = DeploymentPaths(get_settings().artifact_dir).manifest
+    release_id = str(staged_model_candidate["release_id"])
+    path = DeploymentPaths(get_settings().artifact_dir / "candidates" / release_id).manifest
     manifest = read_json(path)
     context.add_output_metadata(
         {
@@ -84,9 +84,9 @@ def class_balance_check() -> AssetCheckResult:
     )
 
 
-@asset_check(asset=deployment_manifest)
-def deployment_artifacts_check() -> AssetCheckResult:
-    paths = DeploymentPaths(get_settings().artifact_dir)
+@asset_check(asset=candidate_manifest)
+def candidate_artifacts_check(candidate_manifest: str) -> AssetCheckResult:
+    paths = DeploymentPaths(Path(candidate_manifest).parent)
     missing = [
         str(path)
         for path in (paths.manifest, paths.champion_model, paths.fallback_model)

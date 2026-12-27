@@ -1,4 +1,4 @@
-"""Bounded MLflow release proof for synthetic data or a Repository-1 snapshot."""
+"""Bounded MLflow candidate proof for synthetic data or a Repository-1 snapshot."""
 
 from __future__ import annotations
 
@@ -14,10 +14,9 @@ from mle_platform.projects.synthaml import (
     SynthAMLTrainingService,
     TemporalMLEProjectAdapter,
 )
+from mle_platform.projects.synthaml.adapter import _utc
 from mle_platform.registry.mlflow import MLflowRegistryAdapter
 from mle_platform.release.promotion_policy import MetricRequirement, PromotionPolicy
-from mle_platform.release.release_manifest import AtomicReleaseManifestRepository
-from mle_platform.release.rollback import ReleaseController
 
 
 def synthetic_training_table() -> pd.DataFrame:
@@ -32,6 +31,7 @@ def synthetic_training_table() -> pd.DataFrame:
             {
                 "AlertID": index + 1,
                 "evaluation_timestamp": start + timedelta(hours=index),
+                "label_available_timestamp": start + timedelta(hours=index + 2),
                 "transaction_count": count,
                 "absolute_transaction_amount_flow": flow,
                 "interarrival_time_mean_seconds": interarrival_mean,
@@ -57,17 +57,16 @@ def _binary_target(
             raise ValueError(
                 "non-binary-text targets require --positive-label and --negative-label"
             )
-        result["target"] = result[source_column].astype(int)
+        result["target"] = result[source_column]
         return result
     if negative_label is None:
         raise ValueError("--negative-label is required with --positive-label")
-    selected = result[source_column].astype(str).isin([positive_label, negative_label])
-    result = result.loc[selected].copy()
-    if result.empty:
-        raise ValueError("no rows match the requested positive/negative labels")
-    result["target"] = (result[source_column].astype(str) == positive_label).astype(int)
-    if result["target"].nunique() != 2:
-        raise ValueError("the selected mature population does not contain both target classes")
+    if (
+        positive_label == negative_label
+        or not observed.isin([positive_label, negative_label]).all()
+    ):
+        raise ValueError("expected two distinct labels covering all observed targets")
+    result["target"] = result[source_column].map({positive_label: 1, negative_label: 0})
     return result
 
 
@@ -78,7 +77,7 @@ def main() -> None:
     parser.add_argument("--target-column", default="target")
     parser.add_argument("--positive-label")
     parser.add_argument("--negative-label")
-    parser.add_argument("--label-available-timestamp-column")
+    parser.add_argument("--label-available-timestamp-column", default="label_available_timestamp")
     parser.add_argument("--maturity-cutoff")
     parser.add_argument("--decision-threshold", type=float, default=0.5)
     args = parser.parse_args()
@@ -86,12 +85,13 @@ def main() -> None:
     output = args.output_directory.resolve()
     output.mkdir(parents=True, exist_ok=True)
     contract = SynthAMLFeatureContract.read_json(
-        Path(__file__).parents[1] / "contracts/synthaml/feature_contract_v3_1_1.json"
+        Path(__file__).parents[1] / "contracts/synthaml/feature_contract_v4_0_0.json"
     )
     adapter = TemporalMLEProjectAdapter(contract)
 
     if args.feature_snapshot is None:
         table = adapter.validate_feature_snapshot(synthetic_training_table())
+        cutoff = datetime(2025, 2, 1, tzinfo=UTC)
         source_snapshot = output / "synthetic_feature_snapshot.parquet"
         table.to_parquet(source_snapshot, index=False)
         target_column = "target"
@@ -99,14 +99,12 @@ def main() -> None:
     else:
         source_snapshot = args.feature_snapshot.resolve()
         snapshot = adapter.load_feature_snapshot(source_snapshot)
-        table = adapter.training_table(
-            snapshot=snapshot,
-            target_column=args.target_column,
-            label_available_timestamp_column=args.label_available_timestamp_column,
-            maturity_cutoff=args.maturity_cutoff,
-        )
+        if not args.maturity_cutoff:
+            parser.error("--maturity-cutoff with a UTC offset is required for a snapshot")
+        cutoff = _utc(args.maturity_cutoff)
+        # Preserve the full validation cohort. The trainer checks maturity after splitting.
         table = _binary_target(
-            table,
+            snapshot,
             source_column=args.target_column,
             positive_label=args.positive_label,
             negative_label=args.negative_label,
@@ -120,8 +118,6 @@ def main() -> None:
         experiment_name="synthaml_overlay_demo",
         registered_model_name="synthaml_fraud_detector_overlay",
     )
-    manifests = AtomicReleaseManifestRepository(output / "releases")
-    controller = ReleaseController(registry=registry, manifests=manifests)
     training = SynthAMLTrainingService(
         contract=contract,
         registry=registry,
@@ -135,13 +131,14 @@ def main() -> None:
                 ),
             ]
         ),
-        release_controller=controller,
     )
     result, decision = training.train_candidate(
         training_table=table,
         target_column=target_column,
         output_directory=output / "training",
         decision_threshold=args.decision_threshold,
+        label_maturity_cutoff=cutoff,
+        label_available_timestamp_column=args.label_available_timestamp_column,
         code_revision="repo2-synthaml-demo",
         run_tags={"source_kind": source_kind},
     )
@@ -151,12 +148,14 @@ def main() -> None:
     summary = {
         "source_kind": source_kind,
         "source_snapshot": str(source_snapshot),
-        "training_row_count": len(table),
-        "positive_count": int(table[target_column].sum()),
-        "negative_count": int((table[target_column] == 0).sum()),
+        "input_row_count": len(table),
+        "training_row_count": int(result.release_manifest.metrics["training_rows"]),
+        "pending_training_rows": int(result.release_manifest.tags["pending_training_rows"]),
         "release_id": result.release_manifest.release_id,
         "model_version": result.release_manifest.model_version,
-        "active_release": manifests.load_active().release_id,
+        "candidate_manifest": str(result.release_manifest_path),
+        "recommended": decision.approved,
+        "activation_attempted": False,
         "metrics": result.release_manifest.metrics,
         "feature_schema_version": contract.feature_schema_version,
         "feature_columns": list(contract.feature_columns),

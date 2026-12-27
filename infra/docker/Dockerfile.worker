@@ -1,0 +1,7 @@
+# Supply the approved platform-specific digest, including "sha256:".
+ARG PYTHON_DIGEST
+FROM python:3.13-slim@${PYTHON_DIGEST}
+WORKDIR /app
+COPY src/mle_platform/loop/evidence.py src/mle_platform/loop/worker.py ./mle_platform/loop/
+USER 65532:65532
+ENTRYPOINT ["python", "-B", "-S", "-m", "mle_platform.loop.worker"]

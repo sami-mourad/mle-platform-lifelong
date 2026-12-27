@@ -2,15 +2,11 @@
   "additionalProperties": false,
   "description": "Immutable prediction event emitted before supervision is available.",
   "properties": {
-    "prediction_id": {
-      "minLength": 1,
-      "title": "Prediction Id",
-      "type": "string"
-    },
-    "sample_id": {
-      "minLength": 1,
-      "title": "Sample Id",
-      "type": "string"
+    "decision_threshold": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Decision Threshold",
+      "type": "number"
     },
     "entity_id": {
       "anyOf": [
@@ -18,20 +14,27 @@
           "type": "integer"
         },
         {
+          "minLength": 1,
           "type": "string"
         }
       ],
       "title": "Entity Id"
     },
-    "prediction_timestamp": {
-      "format": "date-time",
-      "title": "Prediction Timestamp",
-      "type": "string"
-    },
     "evaluation_timestamp": {
       "format": "date-time",
       "title": "Evaluation Timestamp",
       "type": "string"
+    },
+    "feature_schema_version": {
+      "minLength": 1,
+      "title": "Feature Schema Version",
+      "type": "string"
+    },
+    "fraud_probability": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Fraud Probability",
+      "type": "number"
     },
     "model_name": {
       "minLength": 1,
@@ -43,25 +46,23 @@
       "title": "Model Version",
       "type": "string"
     },
-    "fraud_probability": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Fraud Probability",
-      "type": "number"
-    },
-    "decision_threshold": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Decision Threshold",
-      "type": "number"
-    },
     "predicted_positive": {
       "title": "Predicted Positive",
       "type": "boolean"
     },
-    "feature_schema_version": {
+    "prediction_id": {
       "minLength": 1,
-      "title": "Feature Schema Version",
+      "title": "Prediction Id",
+      "type": "string"
+    },
+    "prediction_timestamp": {
+      "format": "date-time",
+      "title": "Prediction Timestamp",
+      "type": "string"
+    },
+    "sample_id": {
+      "minLength": 1,
+      "title": "Sample Id",
       "type": "string"
     }
   },

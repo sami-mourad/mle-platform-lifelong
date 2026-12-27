@@ -1,6 +1,8 @@
 # Documentation Map
 
-This page identifies the authoritative public documents. Historical overlay manifests, raw review worksheets, generated file maps, binary audits, and superseded runbooks are intentionally excluded from the public release.
+Start with [the local stack](local-stack.md), [acceptance checks](acceptance.md), [load measurement](serving-load.md), [shadow evaluation](edge-ideation.md) and [the attended GPU protocol](colab-job.md).
+
+Start with the workflow that matches your question. The SDK integration guides cover SynthAML. The signed-rating walkthrough and service guides cover the repeatable local deployment exercise.
 
 ## Start here
 
@@ -8,9 +10,21 @@ This page identifies the authoritative public documents. Historical overlay mani
 |---|---|
 | What does the platform do? | [`../README.md`](../README.md) |
 | How is it structured? | [`architecture/OVERVIEW.md`](architecture/OVERVIEW.md) |
-| How do the two repositories integrate? | [`architecture/SYNTHAML_INTEGRATION.md`](architecture/SYNTHAML_INTEGRATION.md) |
+| Which examples work with my version? | [Check local commands and tags](public-commands.md) |
+| How does a burst of work drain? | [Six evaluation steps](queue-surge.md) |
+| How do I run the signed-rating SDK workflow? | [Operator walkthrough](signed-rating-loop.md) |
+| What runs unattended? | [Daily exercise](automatic-replay.md) and [Windows continuity](windows-continuity.md) |
+| When does one model need attention? | [Review deadline and training eligibility](release-watch.md) |
+| How do I review a staged model? | [Compare and publish](operator-handoff.md) |
+| How do I check a returned model? | [Recover an interrupted transfer](file-return.md) |
+| How do I collect an independent review? | [Blinded exercise](review-cohort.md) |
+| Does periodic training improve the scores? | [Paired comparison](scientific_review.md) |
+| What can LocalStack establish here? | [Action conditions](local-actions.md) and [storage tests](guarded-storage.md) |
+| How does Pod recovery compare with Dagster? | [Kubernetes rehearsal](kind-rehearsal.md) |
+| Which package notices were found? | [Environment inventory](license-inventory.md) |
+| How do the SynthAML repositories integrate? | [`architecture/SYNTHAML_INTEGRATION.md`](architecture/SYNTHAML_INTEGRATION.md) |
 | How does release activation work? | [`architecture/RELEASE_LIFECYCLE.md`](architecture/RELEASE_LIFECYCLE.md) |
-| How do I run the complete demo? | [`guides/SYNTHAML_DEMO.md`](guides/SYNTHAML_DEMO.md) |
+| How do I run the SynthAML demo? | [`guides/SYNTHAML_DEMO.md`](guides/SYNTHAML_DEMO.md) |
 | What has actually been validated? | [`../VALIDATION.md`](../VALIDATION.md) |
 | What is intentionally unfinished? | [`ROADMAP.md`](ROADMAP.md) |
 
@@ -34,4 +48,4 @@ This page identifies the authoritative public documents. Historical overlay mani
 
 - [`engineering/REVIEW_PRINCIPLES.md`](engineering/REVIEW_PRINCIPLES.md) — the repository-review method used to distinguish scaffolding from capability.
 
-Documents under this tree describe the current repository. Working notes and obsolete merge instructions should stay outside version control rather than becoming competing authorities.
+Documents under this tree describe the current repository. Keep temporary working notes and generated evidence outside version control.

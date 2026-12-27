@@ -80,7 +80,9 @@ def validate_dataset(frame: pd.DataFrame) -> dict[str, float | int | str]:
         raise ValueError(f"Dataset must contain {TARGET_COLUMN!r}")
     if frame.empty:
         raise ValueError("Dataset is empty")
-    target_values = set(frame[TARGET_COLUMN].dropna().astype(int).unique())
+    if frame[TARGET_COLUMN].isna().any() or pd.api.types.is_bool_dtype(frame[TARGET_COLUMN]):
+        raise ValueError("expected non-null binary target")
+    target_values = set(frame[TARGET_COLUMN].unique())
     if not target_values.issubset({0, 1}) or len(target_values) < 2:
         raise ValueError(f"Expected binary target with both classes, got {target_values}")
     positive_rate = float(frame[TARGET_COLUMN].mean())

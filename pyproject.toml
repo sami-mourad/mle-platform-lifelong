@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=75", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mle-platform-lifelong"
-version = "0.1.0"
-description = "Contract-first MLE platform with a bounded SynthAML hosting proof"
+version = "0.2.0"
+description = "Evaluate model candidates against delayed outcomes and verify release and recovery decisions"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 license = "MIT"
@@ -60,13 +60,15 @@ synthaml-core = [
 ]
 synthaml-sdk = [
   "bentoml>=1.4,<2",
-  "cryptography>=45,<48",
+  "cryptography>=45,<49",
   "evidently>=0.7,<0.8",
   "feast>=0.64,<0.65",
   "mlflow>=3.14,<4",
+  "skops>=0.14,<1",
   "polars>=1.42,<2",
   "pyarrow>=20,<25",
 ]
+mlflow-server = ["mlflow>=3.14,<4"]
 orchestration = [
   "dagster>=1.13,<2",
   "dagster-postgres>=0.29,<1",
@@ -75,22 +77,23 @@ orchestration = [
 infra = [
   "boto3>=1.40,<2",
   "psycopg[binary]>=3.2,<4",
-  "redis>=7,<9",
+  "redis>=6.4,<9",
 ]
 full-platform = [
   "bentoml>=1.4,<2",
   "boto3>=1.40,<2",
-  "cryptography>=45,<48",
+  "cryptography>=45,<49",
   "dagster>=1.13,<2",
   "dagster-postgres>=0.29,<1",
   "dagster-webserver>=1.13,<2",
   "evidently>=0.7,<0.8",
   "feast>=0.64,<0.65",
   "mlflow>=3.14,<4",
+  "skops>=0.14,<1",
   "polars>=1.42,<2",
   "psycopg[binary]>=3.2,<4",
   "pyarrow>=20,<25",
-  "redis>=7,<9",
+  "redis>=6.4,<9",
 ]
 
 [project.scripts]
@@ -115,6 +118,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["E501"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 addopts = "-q --strict-markers"
 testpaths = ["tests"]
 markers = [
@@ -140,6 +144,7 @@ module = [
   "polars.*",
   "sklearn.*",
   "temporal_mle.*",
+  "temporal_reference.*",
   "yaml",
   "yaml.*",
 ]

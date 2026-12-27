@@ -1,0 +1,75 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadVersionedInput",
+      "Effect": "Allow",
+      "Action": "s3:GetObjectVersion",
+      "Resource": "arn:aws:s3:::${bucket}/inputs/${domain}/*",
+      "Condition": {"StringEquals": {"s3:ResourceAccount": "${account_id}"}}
+    },
+    {
+      "Sid": "CreateCandidate",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::${bucket}/candidates/${domain}/*",
+      "Condition": {
+        "StringEquals": {"s3:ResourceAccount": "${account_id}", "s3:if-none-match": "*"}
+      }
+    },
+    {
+      "Sid": "DenyControlObjects",
+      "Effect": "Deny",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::${bucket}/*.tflock",
+        "arn:aws:s3:::${bucket}/*.tfstate",
+        "arn:aws:s3:::${bucket}/state/*",
+        "arn:aws:s3:::${bucket}/locks/*",
+        "arn:aws:s3:::${bucket}/head/*",
+        "arn:aws:s3:::${bucket}/heads/*",
+        "arn:aws:s3:::${bucket}/approvals/*",
+        "arn:aws:s3:::${bucket}/evidence/*"
+      ]
+    },
+    {
+      "Sid": "DenyOtherOperations",
+      "Effect": "Deny",
+      "NotAction": ["s3:GetObjectVersion", "s3:PutObject"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyOtherReads",
+      "Effect": "Deny",
+      "Action": "s3:GetObjectVersion",
+      "NotResource": "arn:aws:s3:::${bucket}/inputs/${domain}/*"
+    },
+    {
+      "Sid": "DenyOtherWrites",
+      "Effect": "Deny",
+      "Action": "s3:PutObject",
+      "NotResource": "arn:aws:s3:::${bucket}/candidates/${domain}/*"
+    },
+    {
+      "Sid": "DenyUnconditionalWrite",
+      "Effect": "Deny",
+      "Action": "s3:PutObject",
+      "Resource": "*",
+      "Condition": {"StringNotEquals": {"s3:if-none-match": "*"}}
+    },
+    {
+      "Sid": "DenyForeignOwner",
+      "Effect": "Deny",
+      "Action": "s3:*",
+      "Resource": "*",
+      "Condition": {"StringNotEquals": {"s3:ResourceAccount": "${account_id}"}}
+    },
+    {
+      "Sid": "DenyPlaintext",
+      "Effect": "Deny",
+      "Action": "s3:*",
+      "Resource": "*",
+      "Condition": {"Bool": {"aws:SecureTransport": "false"}}
+    }
+  ]
+}

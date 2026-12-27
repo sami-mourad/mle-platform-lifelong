@@ -2,10 +2,18 @@
   "additionalProperties": false,
   "description": "Versioned point-in-time feature payload stored offline or served online.",
   "properties": {
-    "sample_id": {
-      "minLength": 1,
-      "title": "Sample Id",
-      "type": "string"
+    "created_timestamp": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Created Timestamp"
     },
     "entity_id": {
       "anyOf": [
@@ -13,6 +21,7 @@
           "type": "integer"
         },
         {
+          "minLength": 1,
           "type": "string"
         }
       ],
@@ -23,14 +32,27 @@
       "title": "Evaluation Timestamp",
       "type": "string"
     },
-    "feature_service_name": {
-      "minLength": 1,
-      "title": "Feature Service Name",
-      "type": "string"
+    "event_anchor_timestamp": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Event Anchor Timestamp"
     },
     "feature_schema_version": {
       "minLength": 1,
       "title": "Feature Schema Version",
+      "type": "string"
+    },
+    "feature_service_name": {
+      "minLength": 1,
+      "title": "Feature Service Name",
       "type": "string"
     },
     "features": {
@@ -54,31 +76,10 @@
       "title": "Features",
       "type": "object"
     },
-    "event_anchor_timestamp": {
-      "anyOf": [
-        {
-          "format": "date-time",
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Event Anchor Timestamp"
-    },
-    "created_timestamp": {
-      "anyOf": [
-        {
-          "format": "date-time",
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Created Timestamp"
+    "sample_id": {
+      "minLength": 1,
+      "title": "Sample Id",
+      "type": "string"
     }
   },
   "required": [

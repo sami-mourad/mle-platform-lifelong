@@ -24,6 +24,7 @@ class OnlineFeatureRequest:
     entity_rows: tuple[Mapping[str, Any], ...]
     feature_service_name: str
     full_feature_names: bool = True
+    include_event_timestamps: bool = False
 
 
 @runtime_checkable

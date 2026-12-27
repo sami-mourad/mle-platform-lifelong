@@ -13,7 +13,7 @@ from mle_platform.feature_store.feast import FeastFeatureStoreAdapter
 from mle_platform.release.release_manifest import AtomicReleaseManifestRepository
 from mle_platform.serving.bentoml_runtime import BentoMLReleaseRuntime
 from mle_platform.serving.contracts import ScoreRequest, ScoreResponse
-from mle_platform.serving.feature_retrieval import FeatureRetrievalService
+from mle_platform.serving.feature_retrieval import FeatureRetrievalService, OnlineFreshness
 from mle_platform.serving.prediction_log import JsonlPredictionLog
 
 from .feature_contract import SynthAMLFeatureContract
@@ -30,7 +30,7 @@ def build_default_application() -> SynthAMLServingApplication:
     contract = SynthAMLFeatureContract.read_json(
         os.environ.get(
             "SYNTHAML_FEATURE_CONTRACT_PATH",
-            "contracts/synthaml/feature_contract_v3_1_1.json",
+            "contracts/synthaml/feature_contract_v4_0_0.json",
         )
     )
     feature_store = FeastFeatureStoreAdapter(os.environ.get("SYNTHAML_FEAST_REPO", "feature_repo"))
@@ -47,6 +47,11 @@ def build_default_application() -> SynthAMLServingApplication:
             feature_schema_version=contract.feature_schema_version,
             feature_columns=contract.feature_columns,
             entity_join_key=contract.entity_join_key,
+            feature_view_name=contract.feature_view_name,
+            freshness=OnlineFreshness(
+                truncated_seconds=True,
+                max_age_seconds=int(os.environ.get("SYNTHAML_MAX_AGE_SECONDS", "300")),
+            ),
         ),
         runtime=BentoMLReleaseRuntime(model_name="synthaml_fraud_detector"),
         prediction_log=JsonlPredictionLog(
@@ -85,6 +90,10 @@ def create_app(
     def ready() -> dict[str, str]:
         if state.application is None:
             raise HTTPException(status_code=503, detail=str(state.error))
+        try:
+            state.application.manifests.load_active()
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(status_code=503, detail="active release unavailable") from exc
         return {"status": "ready"}
 
     @app.post("/predict", response_model=ScoreResponse)

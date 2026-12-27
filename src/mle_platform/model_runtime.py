@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import io
 import logging
 import threading
 import time
@@ -12,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from mle_platform.contracts import DeploymentPaths, PredictionResult
+from mle_platform.contracts.evidence import fraction
 from mle_platform.io import read_json
 
 logger = logging.getLogger(__name__)
@@ -23,6 +26,16 @@ class LoadedBundle:
     fallback: Any | None
     manifest: dict[str, Any]
     manifest_mtime: float
+
+
+def _load_verified(path: Path, record: dict[str, Any]) -> Any:
+    """Check the actual bytes to be loaded. Only use trusted, local joblib bundles."""
+    payload = path.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != record["sha256"]:
+        raise ValueError(f"model content mismatch for {path.name}")
+    if not fraction(record["threshold"]):
+        raise ValueError(f"invalid threshold for {path.name}")
+    return joblib.load(io.BytesIO(payload))
 
 
 class ResilientModelRuntime:
@@ -53,8 +66,8 @@ class ResilientModelRuntime:
             return
         try:
             manifest = read_json(self.paths.manifest)
-            champion = joblib.load(self.paths.champion_model)
-            fallback = joblib.load(self.paths.fallback_model)
+            champion = _load_verified(self.paths.champion_model, manifest["champion"])
+            fallback = _load_verified(self.paths.fallback_model, manifest["fallback"])
             with self._lock:
                 self._bundle = LoadedBundle(champion, fallback, manifest, manifest_mtime)
             logger.info(
@@ -106,7 +119,10 @@ class ResilientModelRuntime:
         manifest: dict[str, Any],
         source: str,
     ) -> PredictionResult:
-        score = float(np.asarray(model.predict_proba(frame))[0, 1])
+        raw = np.asarray(model.predict_proba(frame))
+        if raw.shape != (1, 2) or raw.dtype.kind not in "iuf" or not fraction(float(raw[0, 1])):
+            raise ValueError("model must produce a finite positive-class probability")
+        score = float(raw[0, 1])
         model_record = manifest[source]
         threshold = float(model_record["threshold"])
         decision = "review" if score >= threshold else "clear"

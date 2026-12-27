@@ -10,7 +10,7 @@ from mle_platform.orchestration.assets.synthaml_feast_materialization import (
     synthaml_feast_materialization,
 )
 from mle_platform.orchestration.assets.synthaml_model_release import (
-    synthaml_active_release,
+    synthaml_recommended_release,
 )
 from mle_platform.orchestration.assets.synthaml_model_training import (
     synthaml_model_candidate,
@@ -53,7 +53,7 @@ SYNTHAML_ASSETS = [
     synthaml_feature_snapshot,
     synthaml_feast_materialization,
     synthaml_model_candidate,
-    synthaml_active_release,
+    synthaml_recommended_release,
     synthaml_serving_smoke,
     synthaml_monitoring_observation,
 ]

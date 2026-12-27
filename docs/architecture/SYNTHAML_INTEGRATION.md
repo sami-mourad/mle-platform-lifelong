@@ -31,11 +31,11 @@ Owns:
 ```text
 Repository 1 approved snapshot
 → bridge validation
-→ matured-label filtering
-→ historical/model-facing feature table
+→ freeze chronological cohort and group timestamp ties
+→ fit on labels available at the fit cutoff
 → MLflow training and registration
-→ metric-based promotion
-→ immutable release activation
+→ metric recommendation
+→ independent approval before activation
 ```
 
 ## Serving journey

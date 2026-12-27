@@ -82,3 +82,10 @@ def test_drifted_feature_count_fails_closed_when_metric_is_absent(tmp_path: Path
     report = write_report(tmp_path / "absent.json", {"metrics": []})
     with pytest.raises(ValueError, match="supported DriftedColumnsCount encoding"):
         EvidentlyMonitoringAdapter.drifted_feature_count(report)
+
+
+@pytest.mark.parametrize("value", [True, None, float("nan"), float("inf"), -1, 0.4])
+def test_drift_count_refuses_malformed_or_fractional_values(tmp_path: Path, value) -> None:
+    report = write_report(tmp_path / "invalid.json", {"number_of_drifted_columns": value})
+    with pytest.raises(ValueError):
+        EvidentlyMonitoringAdapter.drifted_feature_count(report)
