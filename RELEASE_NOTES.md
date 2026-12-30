@@ -14,6 +14,10 @@ Added an opt-in [real-data SDK replay](docs/signed-rating-loop.md) with operator
 
 Start with the [release drill](docs/release-drill.md). Training now stages candidates only. Remove automatic promotion parameters and supply a label cutoff. See [breaking API changes](docs/policy.md). Serving now pins the loaded Bento object per admission and records referrals separately. The trusted local SQLite drill has its own state and cannot migrate the older SDK pointer.
 
+## Local verification
+
+The Windows client checks daily settlement after a verified launch. See [startup evidence](docs/windows-continuity.md). The [public command checks](docs/public-commands.md) identify older tags missing the new launchers. The [File exercise](docs/file-return.md) measures the interrupted trainer, resumed trainer and evaluator. The [queue check](docs/queue-surge.md) compares six independent results with the original evaluation. The optional [session expiry test](docs/infra-rehearsal.md) exercises a synthetic local identity and a 900-second credential.
+
 # v0.1.1 — Green CI and Optional Dagster Boundary
 
 Patch release of the bounded SynthAML minimum integration.
@@ -47,7 +51,3 @@ Repository 1 owns point-in-time feature correctness. Repository 2 owns model pro
 ## Explicit non-claims
 
 This release does not claim multi-node production deployment, high availability, production IAM, high-concurrency online storage, production-scale throughput, or load-tested HTTP service.
-
-## Unreleased local verification
-
-The Windows client checks daily settlement after a verified launch. See [startup evidence](docs/windows-continuity.md). The [public command checks](docs/public-commands.md) identify older tags missing the new launchers. The [File exercise](docs/file-return.md) measures the interrupted trainer, resumed trainer and evaluator. The [queue check](docs/queue-surge.md) compares six independent results with the original evaluation. The optional [session expiry test](docs/infra-rehearsal.md) exercises a synthetic local identity and a 900-second credential.

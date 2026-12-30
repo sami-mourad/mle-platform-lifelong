@@ -8,9 +8,29 @@ Companion versions · [batchscope v0.1.0](https://github.com/sami-mourad/batchsc
 
 Lifelong evaluates model candidates, records approvals, serves predictions and connects them to delayed outcomes. Run a small offline drill with Python alone or follow public signed ratings through Feast, MLflow and BentoML.
 
-Check the [commands available in your checkout](docs/public-commands.md) before following the examples. Some commands require a newer checkout than the published tags.
+Check the [commands available in your checkout](docs/public-commands.md) before following the examples. Earlier tags lack some of these commands.
 
-### Verify the three checkouts
+## What changed the decision?
+
+These local replays ask different questions. The results below apply to the linked cohorts and protocols. The release policy can keep the incumbent even when an average improves.
+
+| Study | Observed result | Decision or tradeoff |
+| --- | --- | --- |
+| [Bitcoin Alpha](docs/signed-rating-loop.md) · simulated label delays | On 1,390 fixed cases, Brier loss fell by 0.03727 versus the baseline after disclosure. The challenger referred 42 cases. | **HOLD** with 25 labels pending, then **RECOMMEND**. A separate vote authorizes the change. |
+| [UCI Gas Sensor Array Drift](docs/gas-drift.md) | Refitting raised pooled accuracy from 44.4% to 79.5% on 13,465 later readings. | Final accuracy on 80 retained early readings slipped from 93.75% to 90%. |
+| [H&M](docs/purchase-days.md) · 21 days | For returning buyers, weekly recall@12 reached 9.32% versus 1.64% for popularity. | **HOLD**. Only 21 of 831 cold buyer–item pairs reached the ranker. |
+| [OTTO](docs/otto.md) · session sample | Next-click recall@20 reached 18.48% versus 0.75% for popularity. | **HOLD**. Across 818 cold prefixes, retrieval found no relevant item for any action. |
+| [Bitcoin Alpha feature research](docs/edge-ideation.md) | Temporal used paper and schema retrieval with local Qwen via Ollama. Adding two rate features reduced pooled Brier loss by 0.001287 versus expanding history on 4,708 later ratings. | **REJECT**. The candidate lost to that control in two of four periods. |
+
+[SynthAML](https://github.com/sami-mourad/temporal-mle-data-contract/blob/v4.0.0/docs/partition-profile.md) exercises the snapshot contract and a separate full transaction profile. [OpenML mammography](docs/DATASET.md) is an optional integration smoke test.
+
+## What survives a failure?
+
+- **Interrupted learning.** [Three recovery runs](docs/learning-recovery.md) reproduced the uninterrupted trainer’s final state and all 1,847 held-out probabilities exactly.
+- **Lost acknowledgement.** The [cutover drill](docs/cutover.md) reads the MLflow alias back before another write. Retrying a committed change must return the same generation.
+- **Missing or stale features.** The [BentoML and Redis load test](docs/serving-load.md) requires a durable referral without a score. It also checks for missing and duplicate prediction receipts.
+
+## Verify the three checkouts
 
 With Python 3.12 or 3.13 and the three sibling directories named `batchscope`, `temporal-mle-data-contract` and `mle-platform-lifelong`, run this command from Lifelong. It needs only Python's standard library.
 
@@ -52,6 +72,8 @@ flowchart TD
 The arrows show the signed-rating workflow. The [release watch](docs/release-watch.md) can stage a new model when the deadline and training data both warrant it. With a [bound operator history](docs/operator-handoff.md), Dagster then compares both models on the same later cases. Publication requires a separate vote on the exact proposal. The [daily replay](docs/automatic-replay.md) exercises the historical lifecycle with scripted approvals. It cannot reset the watch.
 
 ## Run the whole loop automatically on WSL2
+
+The automatic HTTP rehearsal also needs a sibling `applied-ml-systems-lab` checkout. The offline drill above runs independently.
 
 The [daily replay guide](docs/automatic-replay.md) covers the opt-in user service, Windows sign-in, pause, recovery and removal. Once installed, run `python3 -I operations.py status` and `python3 -I operations.py check --windows`. After a normal Windows sign-in, the client records the launch and checks daily settlement. Use `python3 -I operations.py windows-receipts` to read the saved evidence and [`check --after-logon`](docs/windows-continuity.md) to verify the launch separately. Omit `--windows` on Linux. New days require [storage isolation and native conditional writes](docs/guarded-storage.md). The historical exercise uses local SDKs, disposable stores, scripted approvals and an injected withdrawal. See the [HTTP release rehearsal](docs/cutover.md), [operating experiments](docs/operating-study.md) and [CPU recovery comparison](docs/learning-recovery.md).
 

@@ -1,6 +1,6 @@
 # Check a checkout before a first run
 
-Choose the command by the files on disk. The working trees contain additions that were absent from the local release tags inspected in December 2026. A package version alone cannot identify those additions.
+Choose the command by the files on disk. Use Lifelong v0.2.0 with Temporal v4.0.0 and optional BatchScope v0.1.0 for the commands below. The historical checks at the end cover earlier revisions.
 
 ## Offline check of the working trees
 
